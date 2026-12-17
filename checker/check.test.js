@@ -1,0 +1,10 @@
+const assert = require("assert");
+const { check } = require("./check");
+const brief = { minWords: 5, maxWords: 50, requiredSections: ["Intro"], minLinks: 1, bannedPhrases: ["as an AI"] };
+const ok = check("Intro hello world https://example.com more words here", brief);
+assert.strictEqual(ok.pass, true);
+assert.strictEqual(ok.draftHash.length, 64);
+const bad = check("as an AI short", brief);
+assert.strictEqual(bad.pass, false);
+assert.deepStrictEqual(bad.bannedFound, ["as an AI"]);
+console.log("checker tests passed");

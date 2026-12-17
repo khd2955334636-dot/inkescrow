@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InkEscrow — escrow for AI content bounties</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.6;color:#1a1a1a}
+.card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:16px 0}code{background:#f4f4f4;padding:2px 6px;border-radius:6px}
+textarea{width:100%;height:140px}button{padding:8px 16px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}
+.muted{color:#666;font-size:14px}</style></head><body>
+<h1>InkEscrow</h1>
+<p>Post a brief, lock test XLM in a Soroban escrow, accept a draft against a
+deterministic editorial checklist, release on approval — then readers unlock
+the finished piece per-article, revenue split author/editor on-chain.</p>
+<div class="card"><h2>Contract (Stellar testnet)</h2>
+<p id="cid">Contract ID: <code>CCLDG4DNLIPY4HODNYA5WBP3JAY5V6HRF26EVYT5W3EMOLSKA5ZKQTLN</code></p>
+<p class="muted"><a href="https://stellar.expert/explorer/testnet/contract/CCLDG4DNLIPY4HODNYA5WBP3JAY5V6HRF26EVYT5W3EMOLSKA5ZKQTLN">View on Stellar Expert (testnet)</a></p>
+<p class="muted">Flow: <code>create_bounty → submit → request_changes (max 2) →
+approve_release → unlock</code>, or <code>refund_expired</code> after deadline.
+No AI judge in the payout path: acceptance is a machine-checkable checklist
+plus human editor approval.</p></div>
+<div class="card"><h2>Try the editorial checker</h2>
+<p class="muted">Brief: 300–600 words, sections Introduction + Conclusion,
+≥1 link, no “as an AI”. Same logic as <code>checker/check.js</code>.</p>
+<textarea id="draft" placeholder="Paste a draft…">Introduction
+Write here. Source: https://example.com
+Conclusion</textarea>
+<p><button onclick="run()">Check draft</button></p><pre id="out"></pre></div>
+<script>
+async function run(){
+ const t=document.getElementById('draft').value;
+ const words=t.trim().split(/\s+/).filter(Boolean).length+(t.match(/[\u4e00-\u9fff]/g)||[]).length;
+ const links=(t.match(/https?:\/\/[^\s)]+/g)||[]).length;
+ const checks={wordRange:words>=300&&words<=600,
+  sections:/introduction/i.test(t)&&/conclusion/i.test(t),
+  links:links>=1,bannedPhrases:!t.toLowerCase().includes('as an ai')};
+ const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))]
+  .map(b=>b.toString(16).padStart(2,'0')).join('');
+ document.getElementById('out').textContent=JSON.stringify(
+  {pass:Object.values(checks).every(Boolean),checks,wordCount:words,links,draftHash:hash},null,2);
+}
+</script></body></html>
